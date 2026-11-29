@@ -14,7 +14,7 @@ def test_home_contains_application_name():
 
     response = client.get("/app1/")
 
-    assert b"InfoApp" in response.data
+    assert b"WrongName" in response.data
 
 
 def test_home_displays_version(monkeypatch):
