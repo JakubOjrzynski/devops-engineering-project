@@ -28,6 +28,10 @@ resource "aws_ecs_service" "infoapp" {
     rollback = true
   }
 
+  lifecycle {
+    ignore_changes = [task_definition]
+  }
+
   tags = {
     Name        = "${var.project_name}-infoapp-service"
     Application = "InfoApp"
@@ -62,6 +66,10 @@ resource "aws_ecs_service" "statusapp" {
   deployment_circuit_breaker {
     enable   = true
     rollback = true
+  }
+
+  lifecycle {
+    ignore_changes = [task_definition]
   }
 
   tags = {
