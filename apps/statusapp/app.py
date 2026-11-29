@@ -19,7 +19,7 @@ def home():
         <style>
             body {{
                 font-family: Arial, sans-serif;
-                background: #700f3b;
+                background: #012418;
                 display: flex;
                 justify-content: center;
                 align-items: center;
@@ -40,7 +40,7 @@ def home():
     </head>
     <body>
         <div class="card">
-            <h1>StatusApp</h1>
+            <h1>StatusApp TEST</h1>
             <p>Demonstration of application status page</p>
             <p class="status">Service is running</p>
             <p>Environment: {ENVIRONMENT}</p>
