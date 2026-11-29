@@ -43,9 +43,55 @@ jobs:
             statusapp:
               - 'apps/statusapp/**'
 
+  test-infoapp:
+    name: Test InfoApp
+    needs: detect-changes
+    if: needs.detect-changes.outputs.infoapp == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install test dependencies
+        working-directory: apps/infoapp
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Run tests
+        working-directory: apps/infoapp
+        run: python -m pytest -v
+
+  test-statusapp:
+    name: Test StatusApp
+    needs: detect-changes
+    if: needs.detect-changes.outputs.statusapp == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install test dependencies
+        working-directory: apps/statusapp
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Run tests
+        working-directory: apps/statusapp
+        run: python -m pytest -v
+
   deploy-infoapp:
     name: Build and deploy InfoApp
-    needs: detect-changes
+    needs: [detect-changes, test-infoapp]
     if: needs.detect-changes.outputs.infoapp == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
 
@@ -112,7 +158,7 @@ jobs:
 
   deploy-statusapp:
     name: Build and deploy StatusApp
-    needs: detect-changes
+    needs: [detect-changes, test-statusapp]
     if: needs.detect-changes.outputs.statusapp == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
 
