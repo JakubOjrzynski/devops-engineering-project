@@ -1,0 +1,156 @@
+name: Build and Deploy Applications
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "apps/infoapp/**"
+      - "apps/statusapp/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: eu-central-1
+  AWS_ACCOUNT_ID: "366183011726"
+  ECR_INFOAPP: devops-engineering-infoapp
+  ECR_STATUSAPP: devops-engineering-statusapp
+  ECS_CLUSTER: devops-engineering-cluster
+
+jobs:
+  detect-changes:
+    name: Detect application changes
+    runs-on: ubuntu-latest
+    outputs:
+      infoapp: ${{ steps.filter.outputs.infoapp }}
+      statusapp: ${{ steps.filter.outputs.statusapp }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Detect changed applications
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            infoapp:
+              - 'apps/infoapp/**'
+            statusapp:
+              - 'apps/statusapp/**'
+
+  deploy-infoapp:
+    name: Build and deploy InfoApp
+    needs: detect-changes
+    if: needs.detect-changes.outputs.infoapp == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            -t $ECR_INFOAPP:${GITHUB_SHA} \
+            ./apps/infoapp
+
+      - name: Push image to ECR
+        run: |
+          docker tag $ECR_INFOAPP:${GITHUB_SHA} \
+            $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_INFOAPP:${GITHUB_SHA}
+
+          docker push \
+            $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_INFOAPP:${GITHUB_SHA}
+
+      - name: Download current task definition
+        run: |
+          aws ecs describe-task-definition \
+            --task-definition devops-engineering-infoapp \
+            --query taskDefinition > task-definition.json
+
+      - name: Update task definition image
+        id: task-def
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json
+          container-name: infoapp
+          image: ${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/${{ env.ECR_INFOAPP }}:${{ github.sha }}
+
+      - name: Deploy to ECS
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.task-def.outputs.task-definition }}
+          service: devops-engineering-infoapp-service
+          cluster: ${{ env.ECS_CLUSTER }}
+          wait-for-service-stability: true
+
+  deploy-statusapp:
+    name: Build and deploy StatusApp
+    needs: detect-changes
+    if: needs.detect-changes.outputs.statusapp == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            -t $ECR_STATUSAPP:${GITHUB_SHA} \
+            ./apps/statusapp
+
+      - name: Push image to ECR
+        run: |
+          docker tag $ECR_STATUSAPP:${GITHUB_SHA} \
+            $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_STATUSAPP:${GITHUB_SHA}
+
+          docker push \
+            $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com/$ECR_STATUSAPP:${GITHUB_SHA}
+
+      - name: Download current task definition
+        run: |
+          aws ecs describe-task-definition \
+            --task-definition devops-engineering-statusapp \
+            --query taskDefinition > task-definition.json
+
+      - name: Update task definition image
+        id: task-def
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json
+          container-name: statusapp
+          image: ${{ env.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com/${{ env.ECR_STATUSAPP }}:${{ github.sha }}
+
+      - name: Deploy to ECS
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.task-def.outputs.task-definition }}
+          service: devops-engineering-statusapp-service
+          cluster: ${{ env.ECS_CLUSTER }}
+          wait-for-service-stability: true
