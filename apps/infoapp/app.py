@@ -3,7 +3,7 @@ from flask import Flask, jsonify
 
 app = Flask(__name__)
 
-VERSION = os.getenv("APP_VERSION", "3.0.0")
+VERSION = os.getenv("APP_VERSION", "1.0.0")
 ENVIRONMENT = os.getenv("APP_ENV", "development")
 
 
@@ -15,7 +15,7 @@ def home():
     <html lang="pl">
     <head>
         <meta charset="UTF-8">
-        <title>InfoApp Test</title>
+        <title>InfoApp</title>
         <style>
             body {{
                 font-family: Arial, sans-serif;
@@ -37,7 +37,7 @@ def home():
     <body>
         <div class="card">
             <h1>InfoApp</h1>
-            <p>Application information page</p>
+            <p>Demonstration application information page</p>
             <p>Environment: {ENVIRONMENT}</p>
             <p>Version: {VERSION}</p>
         </div>
