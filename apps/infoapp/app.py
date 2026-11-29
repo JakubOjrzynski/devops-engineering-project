@@ -3,7 +3,7 @@ from flask import Flask, jsonify
 
 app = Flask(__name__)
 
-VERSION = os.getenv("APP_VERSION", "2.0.0")
+VERSION = os.getenv("APP_VERSION", "3.0.0")
 ENVIRONMENT = os.getenv("APP_ENV", "development")
 
 
